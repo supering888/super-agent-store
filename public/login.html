@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 · Super Agent Store</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="nav-placeholder"></div>
+
+  <div class="max-w-md mx-auto px-4 py-12 md:py-20">
+    <div class="card !p-8 glow-border">
+      <div class="text-center mb-6">
+        <div class="text-4xl mb-2">🤖</div>
+        <h1 class="text-2xl font-black text-white" id="page-title">登录 Super Agent</h1>
+        <p class="text-gray-500 text-sm mt-1" id="page-sub">登录后收藏插件、推荐赚钱、开发者入驻</p>
+      </div>
+
+      <div id="login-form">
+        <div class="mb-4">
+          <label class="block text-sm text-gray-400 mb-1.5">用户名或邮箱</label>
+          <input id="login" type="text" class="input-search" placeholder="yourname / email@example.com">
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm text-gray-400 mb-1.5">密码</label>
+          <input id="password" type="password" class="input-search" placeholder="至少 6 位">
+        </div>
+        <button id="login-btn" class="btn-primary w-full" disabled>登录</button>
+      </div>
+
+      <div id="register-form" class="hidden">
+        <div class="mb-3">
+          <label class="block text-sm text-gray-400 mb-1.5">用户名</label>
+          <input id="reg-username" type="text" class="input-search" placeholder="2-20 字符">
+        </div>
+        <div class="mb-3">
+          <label class="block text-sm text-gray-400 mb-1.5">邮箱</label>
+          <input id="reg-email" type="email" class="input-search" placeholder="email@example.com">
+        </div>
+        <div class="mb-3">
+          <label class="block text-sm text-gray-400 mb-1.5">密码</label>
+          <input id="reg-password" type="password" class="input-search" placeholder="至少 6 位">
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm text-gray-400 mb-1.5">推荐码 <span class="text-gray-600">(选填，有则双方各得奖励)</span></label>
+          <input id="reg-referral" type="text" class="input-search" placeholder="SAAS-XXXXXX" value="__REFERRAL__">
+        </div>
+        <button id="register-btn" class="btn-primary w-full" disabled>注册并登录</button>
+      </div>
+
+      <div class="mt-6 text-center text-sm text-gray-500">
+        <span id="switch-text">没有账号？</span>
+        <a href="#" id="switch-btn" class="text-agent-primary hover:underline">注册 →</a>
+      </div>
+    </div>
+
+    <p class="text-center text-xs text-gray-600 mt-4">© 2026 Super Agent Store</p>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script>
+    const isRegister = location.pathname.includes('register');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const title = document.getElementById('page-title');
+    const sub = document.getElementById('page-sub');
+    const switchText = document.getElementById('switch-text');
+    const switchBtn = document.getElementById('switch-btn');
+
+    if (isRegister) {
+      loginForm.classList.add('hidden');
+      registerForm.classList.remove('hidden');
+      title.textContent = '注册 Super Agent';
+      sub.textContent = '注册即自动生成专属推荐码';
+      switchText.textContent = '已有账号？';
+      switchBtn.textContent = '← 去登录';
+    }
+
+    switchBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      location.href = isRegister ? '/login' : '/register';
+    });
+
+    // 表单验证
+    function checkBtn() {
+      if (isRegister) {
+        const u = document.getElementById('reg-username').value;
+        const e = document.getElementById('reg-email').value;
+        const p = document.getElementById('reg-password').value;
+        document.getElementById('register-btn').disabled = !(u.length >= 2 && e && p.length >= 6);
+      } else {
+        const l = document.getElementById('login').value;
+        const p = document.getElementById('password').value;
+        document.getElementById('login-btn').disabled = !(l && p.length >= 1);
+      }
+    }
+    document.addEventListener('input', checkBtn);
+    checkBtn();
+
+    // 登录
+    document.getElementById('login-btn').addEventListener('click', async () => {
+      const login = document.getElementById('login').value.trim();
+      const password = document.getElementById('password').value;
+      const r = await API.apiPost('/auth/login', { login, password });
+      if (r.success) { toast('欢迎回来，' + r.user.username + ' 🎉'); setTimeout(() => location.href = '/', 600); }
+      else toast(r.error || '登录失败', 'error');
+    });
+
+    // 注册
+    document.getElementById('register-btn').addEventListener('click', async () => {
+      const username = document.getElementById('reg-username').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const referral_code = document.getElementById('reg-referral').value.trim().toUpperCase();
+      const r = await API.apiPost('/auth/register', { username, email, password, referral_code });
+      if (r.success) { toast('注册成功，欢迎 🎉'); setTimeout(() => location.href = '/', 600); }
+      else toast(r.error || '注册失败', 'error');
+    });
+
+    // 回车提交
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (!isRegister) document.getElementById('login-btn').click();
+        else document.getElementById('register-btn').click();
+      }
+    });
+  </script>
+</body>
+</html>

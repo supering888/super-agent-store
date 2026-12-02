@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的中心 · Super Agent Store</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="nav-placeholder"></div>
+  <div id="content"></div>
+  <div id="footer-placeholder"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const content = document.getElementById('content');
+      if (!CURRENT_USER) {
+        content.innerHTML = `
+          <div class="max-w-md mx-auto text-center py-20 px-4">
+            <div class="text-5xl mb-4">🔒</div>
+            <h1 class="text-2xl font-bold text-white mb-2">请先登录</h1>
+            <p class="text-gray-500 mb-6">登录后查看收藏、推荐数据和佣金</p>
+            <a href="/login" class="btn-primary">登录 / 注册</a>
+          </div>`;
+        return;
+      }
+
+      const stats = await API.apiGet('/me/stats');
+      const favs = await API.apiGet('/me/favorites');
+
+      content.innerHTML = `
+        <div class="max-w-5xl mx-auto px-4 py-10">
+          <div class="flex items-center gap-4 mb-8">
+            <div class="w-16 h-16 rounded-full bg-gradient-agent flex items-center justify-center text-2xl font-bold">
+              ${CURRENT_USER.username.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div class="text-2xl font-bold text-white">${CURRENT_USER.username}</div>
+              <div class="text-sm text-gray-500">${CURRENT_USER.email}</div>
+            </div>
+          </div>
+
+          <!-- 我的推荐码 -->
+          <div class="card glow-border mb-8">
+            <div class="flex flex-col md:flex-row items-center gap-6">
+              <div class="flex-1 text-center md:text-left">
+                <div class="text-sm text-gray-500 mb-2">你的专属推荐码</div>
+                <div class="font-mono text-3xl md:text-4xl font-black gradient-text">${CURRENT_USER.referral_code}</div>
+                <button onclick="localStorage.removeItem('saas_my_code');location.reload()" class="text-xs text-gray-500 hover:text-agent-primary mt-2">🔄 换一个码</button>
+              </div>
+              <button onclick="copyText('${CURRENT_USER.referral_code}', '推荐码已复制 ✅')" class="btn-primary text-lg px-8 py-4">📋 复制推荐码</button>
+            </div>
+          </div>
+
+          <!-- 分享链接 -->
+          <div class="card mb-8">
+            <div class="flex items-center justify-between mb-3">
+              <div class="font-bold text-white">🔗 分享链接</div>
+              <button onclick="copyText('${location.origin}/?ref=${CURRENT_USER.referral_code}', '分享链接已复制 ✅')" class="btn-secondary !py-1.5 !px-3 text-xs">📋 复制</button>
+            </div>
+            <div class="install-command text-xs break-all">${location.origin}/?ref=${CURRENT_USER.referral_code}</div>
+            <p class="text-xs text-gray-500 mt-3">60 天内通过此链接进入并付费 → 你拿 20% 佣金</p>
+          </div>
+
+          <!-- 数据面板 -->
+          <div class="grid sm:grid-cols-4 gap-3 mb-8">
+            <div class="card text-center !p-4"><div class="text-2xl font-black gradient-text">${stats.favorites}</div><div class="text-xs text-gray-500 mt-1">收藏插件</div></div>
+            <div class="card text-center !p-4"><div class="text-2xl font-black text-white">${stats.referrals}</div><div class="text-xs text-gray-500 mt-1">推荐好友</div></div>
+            <div class="card text-center !p-4"><div class="text-2xl font-black text-blue-400">${stats.referral_clicks}</div><div class="text-xs text-gray-500 mt-1">链接点击</div></div>
+            <div class="card text-center !p-4"><div class="text-2xl font-black text-yellow-400">¥${stats.referral_commission.toFixed(2)}</div><div class="text-xs text-gray-500 mt-1">已赚佣金</div></div>
+          </div>
+
+          <!-- 可提现 -->
+          <div class="card bg-gradient-agent/5 border-agent-primary/30 mb-8">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+              <div>
+                <div class="text-sm text-gray-400">可提现余额</div>
+                <div class="text-4xl font-black text-white mt-1">¥${stats.referral_commission.toFixed(2)}</div>
+              </div>
+              <div class="flex gap-2">
+                <button class="btn-primary !py-2.5 !px-5 text-sm" onclick="toast('提现功能 Phase 2 上线，敬请期待！')">💳 提现</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 我的收藏 -->
+          <div class="mb-8">
+            <h2 class="section-title mb-4">❤️ 我的收藏 (${favs.favorites.length})</h2>
+            ${favs.favorites.length === 0 ? `
+              <div class="card text-center py-10 text-gray-500">还没收藏插件，去 <a href="/plugins" class="text-agent-primary hover:underline">插件市场</a> 逛逛吧</div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                ${favs.favorites.map(pluginCard).join('')}
+              </div>`}
+          </div>
+
+          <!-- 推广技巧 -->
+          <div class="card">
+            <h2 class="font-bold text-white mb-4">💡 推广技巧</h2>
+            <div class="grid md:grid-cols-2 gap-3 text-sm">
+              <div class="p-3 rounded-lg bg-agent-bg flex gap-3"><span class="text-xl">📱</span><div><div class="font-semibold text-white mb-0.5">小红书图文</div><div class="text-gray-500 text-xs">"DSH 必装 10 个插件" + 推荐码</div></div></div>
+              <div class="p-3 rounded-lg bg-agent-bg flex gap-3"><span class="text-xl">💬</span><div><div class="font-semibold text-white mb-0.5">DSH 社区群</div><div class="text-gray-500 text-xs">分享有用插件 + 你的码</div></div></div>
+              <div class="p-3 rounded-lg bg-agent-bg flex gap-3"><span class="text-xl">🐦</span><div><div class="font-semibold text-white mb-0.5">Twitter/X</div><div class="text-gray-500 text-xs">#dsh-plugin + 你的码</div></div></div>
+              <div class="p-3 rounded-lg bg-agent-bg flex gap-3"><span class="text-xl">💻</span><div><div class="font-semibold text-white mb-0.5">技术博客</div><div class="text-gray-500 text-xs">掘金/知乎 + 文末放码</div></div></div>
+            </div>
+          </div>
+        </div>`;
+    })();
+  </script>
+</body>
+</html>

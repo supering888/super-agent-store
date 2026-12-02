@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DSH 插件市场 — 全部 DeepSeek Harness 插件列表 | Super Agent Store</title>
+  <meta name="description" content="浏览全部 DeepSeek Harness (DSH) 插件。按分类筛选（开发者工具、AI 模型、UI 皮肤、工作流、记忆、集成、视觉）、按 Star/Fork/最新排序、关键词搜索。所有插件免费开源，一键复制安装命令。">
+  <meta name="keywords" content="DSH插件列表,DeepSeek Harness插件大全,DSH插件分类,DSH插件下载,DSH插件搜索,DSH热门插件,DSH最新插件">
+  <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+  <link rel="canonical" href="https://37mvdadi5d1ouugq5kg.traesite.cn/plugins">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DSH 插件市场 — 全部插件列表">
+  <meta property="og:description" content="浏览全部 DSH 插件，按分类、Star、最新排序，一键复制安装命令。">
+  <meta property="og:url" content="https://37mvdadi5d1ouugq5kg.traesite.cn/plugins">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body data-page="plugins">
+  <div id="nav-placeholder"></div>
+
+  <section class="border-b border-agent-border bg-gradient-hero/50">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-14 text-center">
+      <h1 class="text-3xl md:text-5xl font-black text-white"><span class="gradient-text">插件市场</span></h1>
+      <p class="text-gray-400 mt-3 max-w-xl mx-auto">精选 DSH 社区优质插件 · 一键复制安装命令 · 免费 + 付费并存</p>
+      <div class="max-w-2xl mx-auto relative mt-6">
+        <input id="search-input" type="text" placeholder="🔍 搜索插件名、功能、作者…" class="input-search text-base" value="__Q__">
+      </div>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-8">
+    <div id="category-tabs" class="mb-6 flex gap-2 overflow-x-auto pb-2 scrollbar-hide"></div>
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+      <div class="text-sm text-gray-500">共 <span id="total-count" class="text-agent-primary font-semibold">0</span> 个插件</div>
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-gray-500">排序:</span>
+        <button data-sort="stars" class="px-3 py-1.5 rounded-lg bg-agent-card border border-agent-border text-gray-300 hover:border-agent-primary hover:text-agent-primary transition-all">⭐ Star</button>
+        <button data-sort="forks" class="px-3 py-1.5 rounded-lg bg-agent-card border border-agent-border text-gray-300 hover:border-agent-primary hover:text-agent-primary transition-all">🍴 Fork</button>
+        <button data-sort="newest" class="px-3 py-1.5 rounded-lg bg-agent-card border border-agent-border text-gray-300 hover:border-agent-primary hover:text-agent-primary transition-all">🕐 最新</button>
+        <button data-sort="random" class="px-3 py-1.5 rounded-lg bg-agent-card border border-agent-border text-gray-300 hover:border-agent-primary hover:text-agent-primary transition-all">🎲 随机</button>
+      </div>
+    </div>
+    <div id="plugin-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    // 替换占位符（服务端渲染会注入初始分类）
+    const params = new URLSearchParams(location.search);
+    const initialCat = params.get('cat') || 'all';
+    const initialQ = params.get('q') || '';
+    if (initialQ) document.getElementById('search-input').value = initialQ;
+
+    const allCats = [
+      { id: 'all', icon: '✨', name: '全部' },
+      { id: 'dev', icon: '🛠️', name: '开发者工具' },
+      { id: 'model', icon: '🧠', name: 'AI 模型' },
+      { id: 'ui', icon: '🎨', name: '界面 & 皮肤' },
+      { id: 'workflow', icon: '🔄', name: '工作流' },
+      { id: 'memory', icon: '💾', name: '记忆 & 知识' },
+      { id: 'integration', icon: '🔌', name: '集成 & API' },
+      { id: 'vision', icon: '👁️', name: '视觉 & 多模态' },
+    ];
+
+    const catTabs = document.getElementById('category-tabs');
+    catTabs.innerHTML = allCats.map(c => 
+      `<button data-cat="${c.id}" class="tag-chip whitespace-nowrap ${initialCat === c.id ? 'bg-gradient-agent text-white border-transparent' : ''}">${c.icon} ${c.name}</button>`
+    ).join('');
+
+    let state = { cat: initialCat, sort: 'stars' };
+
+    async function load() {
+      const params = new URLSearchParams({ sort: state.sort });
+      if (state.cat !== 'all') params.set('cat', state.cat);
+      const q = document.getElementById('search-input').value.trim();
+      if (q) params.set('q', q);
+      const data = await API.apiGet(`/plugins?${params}`);
+      document.getElementById('total-count').textContent = data.total;
+      const grid = document.getElementById('plugin-grid');
+      if (data.plugins.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-16 text-gray-500">没找到 😢<br><span class="text-xs mt-2 block">试试换个关键词？</span></div>`;
+      } else {
+        grid.innerHTML = data.plugins.map(pluginCard).join('');
+      }
+    }
+
+    // Tab 点击
+    catTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      catTabs.querySelectorAll('[data-cat]').forEach(b => b.classList.remove('bg-gradient-agent','text-white','border-transparent'));
+      btn.classList.add('bg-gradient-agent','text-white','border-transparent');
+      state.cat = btn.dataset.cat;
+      load();
+    });
+
+    // 排序
+    document.querySelectorAll('[data-sort]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-sort]').forEach(b => { b.classList.remove('bg-agent-primary','text-white'); });
+        btn.classList.add('bg-agent-primary','text-white');
+        state.sort = btn.dataset.sort;
+        load();
+      });
+    });
+
+    // 搜索
+    document.getElementById('search-input').addEventListener('input', () => load());
+
+    load();
+  </script>
+</body>
+</html>

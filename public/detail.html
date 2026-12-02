@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>插件详情 · Super Agent Store</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="nav-placeholder"></div>
+  <div id="content" class="max-w-5xl mx-auto px-4 md:px-6 py-8"></div>
+  <div id="footer-placeholder"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async () => {
+      const params = new URLSearchParams(location.search);
+      // 从 pathname 取 id
+      const id = location.pathname.split('/plugin/')[1];
+      const content = document.getElementById('content');
+
+      try {
+        const data = await API.apiGet('/plugins/' + id);
+        if (!data.plugin) throw new Error('not found');
+        const p = data.plugin;
+
+        content.innerHTML = `
+          <a href="/plugins" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white mb-6">← 返回插件市场</a>
+          <div class="card !p-6 md:!p-8 glow-border mb-6">
+            <div class="flex flex-col md:flex-row gap-6">
+              <div class="w-20 h-20 md:w-24 md:h-24 rounded-2xl bg-gradient-agent/20 border border-agent-primary/30 flex items-center justify-center text-5xl md:text-6xl flex-shrink-0">${p.preview || '📦'}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-start gap-3 flex-wrap">
+                  <h1 class="text-2xl md:text-3xl font-black text-white">${p.name}</h1>
+                  ${p.verified ? '<span class="badge-verified">✓ Verified</span>' : ''}
+                  ${p.active ? '<span class="badge-active">● Active</span>' : ''}
+                  ${p.is_paid ? '<span class="badge bg-gradient-agent text-white">💰 ¥' + p.price + '</span>' : '<span class="badge bg-green-500/10 text-green-400 border border-green-500/20">🆓 免费</span>'}
+                </div>
+                <div class="flex items-center gap-2 text-sm text-gray-500 mt-2 flex-wrap">
+                  <span class="hover:text-agent-primary cursor-pointer">@${p.author}</span><span>·</span><span>${p.category}</span><span>·</span><span>${p.language}</span><span>·</span><span>${p.license}</span><span>·</span><span>${p.updated_at}</span>
+                </div>
+                <p class="text-gray-300 mt-4 leading-relaxed">${p.description}</p>
+                <div class="flex items-center gap-5 mt-4 flex-wrap text-sm">
+                  <div class="flex items-center gap-1.5"><span class="text-yellow-400">⭐</span><span class="font-semibold text-white">${fmtNum(p.stars)}</span></div>
+                  <div class="flex items-center gap-1.5"><span class="text-green-400">🍴</span><span class="font-semibold text-white">${fmtNum(p.forks)}</span></div>
+                  ${data.avg_rating ? '<div class="flex items-center gap-1.5"><span class="text-yellow-400">★</span><span class="font-semibold text-white">' + data.avg_rating + '</span><span class="text-xs text-gray-500">/ 5</span></div>' : ''}
+                  ${p.is_favorite ? '<div class="flex items-center gap-1.5"><span class="text-red-400">❤️ 已收藏</span></div>' : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-5 gap-4 mb-6">
+            <div class="card md:col-span-3">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-white flex items-center gap-2">📦 安装命令</h2>
+                <a href="${p.github}" target="_blank" class="text-xs text-gray-400 hover:text-agent-primary">查看源码 ↗</a>
+              </div>
+              <div class="install-command break-all">${p.install_cmd}</div>
+              <div class="flex items-center gap-2 mt-4 flex-wrap">
+                <button onclick="copyText('${p.install_cmd.replace(/'/g, "\\'")}', '安装命令已复制 ✅')" class="btn-primary !py-2.5 !px-5 text-sm">📋 一键复制</button>
+                <a href="${p.github}" target="_blank" class="btn-secondary !py-2.5 !px-5 text-sm">🔗 GitHub</a>
+                ${CURRENT_USER ? `<button id="fav-btn" class="btn-secondary !py-2.5 !px-5 text-sm ${p.is_favorite ? 'text-red-400 border-red-500/30' : ''}">${p.is_favorite ? '❤️ 已收藏' : '🤍 收藏'}</button>` : `<a href="/login" class="btn-secondary !py-2.5 !px-5 text-sm">🤍 登录收藏</a>`}
+              </div>
+            </div>
+            <div class="card md:col-span-2">
+              <h2 class="font-bold text-white mb-4">⚡ 4 步装完</h2>
+              <div class="grid grid-cols-4 gap-2 text-center">
+                ${['📋','💻','▶️','🔄'].map((i, idx) => `
+                  <div>
+                    <div class="w-10 h-10 rounded-full bg-agent-card border border-agent-border mx-auto flex items-center justify-center text-lg">${i}</div>
+                    <div class="text-[10px] text-gray-400 mt-1">${['复制','终端','执行','重启'][idx]}</div>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-6">
+            <h2 class="font-bold text-white mb-3 flex items-center gap-2">🛡️ 安全与信任</h2>
+            <div class="grid sm:grid-cols-3 gap-4 text-sm">
+              <div><div class="text-green-400 font-semibold mb-1">✓ 开源可审计</div><div class="text-gray-500 text-xs leading-relaxed">源码托管在 GitHub，MIT 许可自由使用。</div></div>
+              <div><div class="text-green-400 font-semibold mb-1">✓ 社区人工审核</div><div class="text-gray-500 text-xs leading-relaxed">Verified 徽章表示经过人工核对源码与安装可用性。</div></div>
+              <div><div class="text-yellow-400 font-semibold mb-1">⚠️ 使用须知</div><div class="text-gray-500 text-xs leading-relaxed">插件在本地运行，权限等于你本人。安装前建议查 README。</div></div>
+            </div>
+          </div>
+
+          ${CURRENT_USER ? `
+          <div class="card mb-6 bg-gradient-agent/5 border-agent-primary/20">
+            <h2 class="font-bold text-white mb-2 flex items-center gap-2">🎁 分享给朋友，你赚 20%</h2>
+            <p class="text-gray-300 text-sm mb-4">你的推荐码 <strong class="text-agent-primary">${CURRENT_USER.referral_code}</strong> → 朋友通过你的链接注册/付费 → 你拿消费额的 <strong class="text-agent-primary">20%</strong> 佣金。</p>
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <div class="flex-1 w-full install-command text-xs break-all">${location.origin}/?ref=${CURRENT_USER.referral_code}</div>
+              <button onclick="copyText('${location.origin}/?ref=${CURRENT_USER.referral_code}' , '分享链接已复制 ✅')" class="btn-primary !py-2.5 !px-5 text-sm whitespace-nowrap">📋 复制链接</button>
+            </div>
+          </div>` : `
+          <div class="card mb-6 bg-gradient-agent/5 border-agent-primary/20">
+            <h2 class="font-bold text-white mb-2">🎁 登录即可获取专属推荐码，分享赚 20%</h2>
+            <a href="/login" class="btn-primary !py-2.5 !px-5 text-sm">立即登录 →</a>
+          </div>`}
+
+          ${data.reviews && data.reviews.length > 0 ? `
+          <div class="card mb-6">
+            <h2 class="font-bold text-white mb-4">💬 用户评论 (${data.reviews.length})</h2>
+            <div class="space-y-3">
+              ${data.reviews.map(r => `
+                <div class="p-3 rounded-lg bg-agent-bg">
+                  <div class="flex items-center gap-2 mb-1"><span class="font-semibold text-white text-sm">${r.username}</span><span class="text-yellow-400 text-xs">★ ${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><span class="text-xs text-gray-500">${r.created_at}</span></div>
+                  ${r.content ? '<p class="text-sm text-gray-400">' + r.content + '</p>' : ''}
+                </div>`).join('')}
+            </div>
+          </div>` : ''}
+        `;
+
+        // 收藏按钮
+        const favBtn = document.getElementById('fav-btn');
+        favBtn?.addEventListener('click', async () => {
+          const r = await API.apiPost('/plugins/' + id + '/favorite');
+          toast(r.favorited ? '已收藏 ❤️' : '已取消收藏');
+          location.reload();
+        });
+
+      } catch (e) {
+        content.innerHTML = `<div class="text-center py-20"><div class="text-6xl mb-4">😕</div><h1 class="text-2xl font-bold text-white mb-2">插件没找到</h1><p class="text-gray-500 mb-6">可能已被移除或链接失效</p><a href="/plugins" class="btn-primary">返回插件市场</a></div>`;
+      }
+    })();
+  </script>
+</body>
+</html>
